@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ShiftTrack — 7-Day Rolling Hours</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overscroll-behavior-y: contain;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes tabEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.992);
+        filter: blur(2px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+    .tab-transition-enter {
+      animation: tabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .fixed-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      transform: translate3d(0, 0, 0);
+      -webkit-transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform;
+    }
+    button,
+    label.cursor-pointer {
+      position: relative;
+      overflow: hidden;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s ease,
+                  background-color 0.2s ease,
+                  border-color 0.2s ease;
+    }
+    button::after,
+    label.cursor-pointer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0.36) 50%,
+        rgba(255, 255, 255, 0) 80%
+      );
+      transform: translateX(-130%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    button:active,
+    label.cursor-pointer:active {
+      transform: scale(0.965);
+      box-shadow: 0 4px 14px -3px rgba(15, 23, 42, 0.18),
+                  inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+    button:active::after,
+    label.cursor-pointer:active::after {
+      opacity: 1;
+      transform: translateX(130%);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
+    }
+    .glass-pressed {
+      transform: scale(0.965) !important;
+      box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.22),
+                  inset 0 1px 1px rgba(255, 255, 255, 0.7) !important;
+    }
+    .glass-pressed::after {
+      opacity: 1 !important;
+      transform: translateX(130%) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-2xl mx-auto bg-slate-100 shadow-xl">
+
+  <!-- Top Android Material App Bar -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 pt-3 pb-3 shadow-md">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400/25 via-teal-400/15 to-sky-500/25 border border-emerald-300/35 shadow-inner flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="6" width="24" height="22" rx="6" fill="url(#stIconGrad)" fill-opacity="0.22" stroke="#34d399" stroke-width="2" />
+            <path d="M10 4V8M22 4V8M4 13H28" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" />
+            <path d="M21.5 18.5A5.5 5.5 0 1 1 18.2 15.6" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+            <path d="M16 17.5V20.5L18.2 21.8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="stIconGrad" x1="4" y1="6" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#34d399" />
+                <stop offset="1" stop-color="#38bdf8" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-tight">ShiftTrack</h1>
+          <p class="text-[11px] text-slate-400 font-medium">Rolling 7-Day Tracker</p>
+        </div>
+      </div>
+
+      <!-- Today & Month Switcher -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="jumpTodayBtn" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-emerald-300 active:scale-95 transition" title="Jump to Today">
+          Today
+        </button>
+        <div class="flex items-center bg-slate-800 rounded-full p-1 border border-slate-700">
+          <button type="button" id="prevMonthBtn" class="p-1.5 rounded-full hover:bg-slate-700 active:scale-95 transition" aria-label="Previous Month">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button type="button" id="currentMonthLabel" class="px-2.5 py-0.5 rounded-full hover:bg-slate-700/80 text-xs font-bold tracking-wide text-white min-w-[90px] text-center transition" title="Tap to pick Year & Month">Dec 2026</button>
+          <button type="button" id="nextMonthBtn" class="p-1.5 rounded-full hover:bg-slate-700 active:scale-95 transition" aria-label="Next Month">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Strip with Active 40h Range Badge -->
+    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] bg-slate-800/90 rounded-xl px-3 py-1.5 border border-slate-700/80">
+      <div id="ribbonJobsSummary" class="flex flex-wrap items-center gap-2">
+        <span>Total: <strong id="ribbonTotal" class="text-white">0.00h</strong></span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="activeRangeBadge" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition text-[10px]">
+          40h: Dec 19 – Jan 06
+        </button>
+        <span id="ribbonAlertBadge" class="px-2 py-0.5 rounded-full font-semibold bg-slate-700 text-emerald-300 text-[10px]">
+          All OK
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Violation Banner -->
+  <div id="violationBanner" class="hidden bg-rose-600 text-white px-4 py-2.5 text-xs font-medium flex items-start gap-2.5 shadow-sm">
+    <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+    </svg>
+    <div id="violationText" class="leading-snug"></div>
+  </div>
+
+  <!-- Main Content Viewport -->
+  <main class="flex-1 pb-24">
+
+    <!-- TAB 1: CALENDAR VIEW -->
+    <section id="tab-calendar" class="p-1 sm:p-3 space-y-2">
+      <!-- Legend Bar -->
+      <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center gap-1 font-semibold text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-sm bg-white border border-slate-300"></span> 28h Cap
+          </span>
+          <span class="inline-flex items-center gap-1 font-semibold text-emerald-800">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-300"></span> 40h Cap (8h/d)
+          </span>
+          <span class="inline-flex items-center gap-1 font-semibold text-rose-700">
+            <span class="w-2.5 h-2.5 rounded-sm bg-rose-100 border border-rose-300"></span> FULL / 祝日
+          </span>
+        </div>
+      </div>
+
+      <!-- Calendar Grid Container -->
+      <div id="calendarSwipeContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden touch-pan-y">
+        <!-- Weekday Headers (Mon - Sun) -->
+        <div class="grid grid-cols-7 bg-slate-800 text-white text-[11px] font-bold text-center py-2">
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div class="text-amber-300">Sat</div>
+          <div class="text-rose-300">Sun</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200 border-b border-slate-200">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GRAPH & STATS VIEW -->
+    <section id="tab-stats" class="hidden p-3 space-y-3">
+      <!-- Top Summary Cards -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Month Total</div>
+          <div id="statTotalHours" class="text-2xl font-extrabold text-slate-900 mt-0.5">0.00h</div>
+          <div id="statTotalShifts" class="text-[11px] text-slate-500 mt-0.5">0 shifts scheduled</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Est. Gross Pay</div>
+          <div id="statEstPay" class="text-2xl font-extrabold text-emerald-600 mt-0.5">¥0</div>
+          <div id="statPaySub" class="text-[11px] text-slate-500 mt-0.5">Includes +25% night bonus</div>
+        </div>
+      </div>
+
+      <!-- Dynamic Per-Job Cards (J1..J5) -->
+      <div id="statJobCardsGrid" class="grid grid-cols-2 gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Interactive Daily Bars + Rolling 7-Day Line Chart -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h2 class="text-xs font-bold text-slate-800">Daily Bars &amp; Rolling 7-Day Line</h2>
+            <p class="text-[10px] text-slate-500">Bars: Daily Hours | Teal Line: 7D Total | Red Dashed: 28h/40h Cap</p>
+          </div>
+          <span id="peakRollingBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+            Peak 7D: 0.00h
+          </span>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <canvas id="rollingChart" height="215" class="w-full"></canvas>
+        </div>
+      </div>
+
+      <!-- Monthly Overview Bar Chart (Month-by-Month Comparison) -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h2 id="monthlyChartTitle" class="text-xs font-bold text-slate-800">Monthly Hours Overview (2026)</h2>
+            <p class="text-[10px] text-slate-500">Tap any month bar to view that month</p>
+          </div>
+          <span id="yearlyTotalBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+            Year: 0.00h
+          </span>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <canvas id="monthlyChart" height="175" class="w-full"></canvas>
+        </div>
+      </div>
+
+      <!-- Daily Breakdown List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold text-slate-800">Daily Schedule &amp; Rolling Log</h3>
+            <span class="text-[10px] font-medium text-slate-500">Tap row to view or edit</span>
+          </div>
+          <button type="button" id="copyLineShiftBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 shrink-0">
+            <span>📋</span>
+            <span>Copy LINE Shift</span>
+          </button>
+        </div>
+        <div id="dailyListContainer" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="hidden p-3 space-y-3">
+
+      <!-- Custom Job Names Manager -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Job Names</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Default is J1 only. Tap + to add up to J5</p>
+          </div>
+          <button type="button" id="addJobSlotBtn" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1">
+            <span>+</span>
+            <span>Add Job</span>
+          </button>
+        </div>
+        <div id="jobNamesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <!-- Populated dynamically starting with J1 only -->
+        </div>
+        <button type="button" id="saveJobNamesBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold active:scale-[0.99] transition">
+          Save Job Names
+        </button>
+      </div>
+
+      <!-- Customizable 40-Hour Period Ranges Manager -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">40-Hour Holiday / Break Periods</h2>
+            <p class="text-[11px] text-slate-500">Edit dates below whenever your 40h period changes</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Editable</span>
+        </div>
+
+        <!-- Existing 40h Ranges List -->
+        <div id="periodsListContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Add New 40h Range Form -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+          <div class="text-xs font-bold text-slate-800">+ Add Another 40h Period (e.g., Spring / Summer Break)</div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Period Label</label>
+            <input type="text" id="newPeriodLabel" placeholder="e.g., Spring Break 2027" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Start Date</label>
+              <input type="date" id="newPeriodStart" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">End Date</label>
+              <input type="date" id="newPeriodEnd" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium" />
+            </div>
+          </div>
+          <button type="button" id="addPeriodBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold active:scale-[0.99] transition">
+            + Add 40h Period Range
+          </button>
+        </div>
+      </div>
+
+      <!-- Salary & Rule Settings -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Salary Settings</h3>
+        <div id="jobWagesGrid" class="grid grid-cols-2 gap-3">
+          <!-- Populated dynamically per active job -->
+        </div>
+        <label class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">Late-Night +25% Bonus (22:00–05:00)</div>
+            <div class="text-[10px] text-slate-500">Applies 1.25x rate to night hours automatically</div>
+          </div>
+          <input type="checkbox" id="cfgNightBonus" class="w-4 h-4 accent-emerald-600 rounded" />
+        </label>
+        <button type="button" id="saveWageBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold active:scale-[0.99] transition">
+          Update Pay Settings
+        </button>
+      </div>
+
+      <!-- Backup & Reset -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Data Backup &amp; Reset</h3>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="exportCsvBtn" class="py-2.5 px-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold active:scale-[0.99]">
+            Export CSV
+          </button>
+          <button type="button" id="exportJsonBtn" class="py-2.5 px-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold active:scale-[0.99]">
+            Backup JSON
+          </button>
+          <label class="py-2.5 px-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold text-center cursor-pointer active:scale-[0.99]">
+            Import JSON
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button type="button" id="clearAllShiftsBtn" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold active:scale-[0.99]">
+          Clear All Shifts (Start Empty)
+        </button>
+        <button type="button" id="resetDefaultBtn" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold active:scale-[0.99]">
+          Reset to Default Settings
+        </button>
+      </div>
+
+      <!-- Developer Profile Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Developer</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Creator profile</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">Profile</span>
+        </div>
+
+        <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div
+            id="devAvatarPreview"
+            aria-label="Developer Photo"
+            class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 border border-slate-300 overflow-hidden shrink-0 shadow-sm flex items-center justify-center text-white"
+          >
+            <span class="text-lg font-extrabold tracking-tight text-emerald-300">TLK</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="devNameDisplay" class="text-sm font-extrabold text-slate-900 truncate">Tun Lin Khaing</div>
+            <a
+              id="devLinkAnchor"
+              href="https://github.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 hover:underline truncate mt-0.5"
+            >
+              <span>Open Account Link</span>
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Android Material 3 Bottom Navigation Bar -->
+  <nav class="fixed-bottom-nav max-w-2xl mx-auto z-30 bg-white border-t border-slate-200 px-2 pt-1.5 pb-2 safe-bottom flex justify-around shadow-lg">
+    <button type="button" data-tab="calendar" class="nav-btn active flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-emerald-700 bg-emerald-50 font-bold text-[11px] transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+      <span>Calendar</span>
+    </button>
+    <button type="button" data-tab="stats" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-slate-500 font-semibold text-[11px] transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <span>Graph &amp; Stats</span>
+    </button>
+    <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-slate-500 font-semibold text-[11px] transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span>Setting</span>
+    </button>
+  </nav>
+
+  <!-- Android Bottom Sheet Modal for Editing a Day's Shifts -->
+  <div id="dayModalBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
+    <div id="dayModalSheet" class="w-full max-w-2xl bg-white rounded-t-3xl p-4 pb-6 safe-bottom shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-3"></div>
+
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="modalPeriodBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">28h Limit Period</span>
+            <span id="modalHolidayBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">祝日</span>
+          </div>
+          <h2 id="modalDateTitle" class="text-lg font-extrabold text-slate-900 mt-1">Tue, Dec 01, 2026</h2>
+        </div>
+        <button type="button" id="closeModalBtn" class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Live Rolling Calculation Summary Inside Modal -->
+      <div class="grid grid-cols-3 gap-2 my-3 text-center">
+        <div class="bg-slate-50 rounded-xl p-2 border border-slate-200">
+          <div class="text-[10px] font-semibold text-slate-500">Day Total</div>
+          <div id="modalDayTotal" class="text-sm font-extrabold text-slate-900">0.00h</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-2 border border-slate-200">
+          <div class="text-[10px] font-semibold text-slate-500">Rolling 7-Day</div>
+          <div id="modalRollingTotal" class="text-sm font-extrabold text-indigo-700">0.00 / 28h</div>
+        </div>
+        <div id="modalAvailBox" class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
+          <div class="text-[10px] font-semibold text-emerald-700">Safe to Add</div>
+          <div id="modalAvailHours" class="text-sm font-extrabold text-emerald-700">+28.00h</div>
+        </div>
+      </div>
+
+      <!-- Existing Shifts List -->
+      <div class="space-y-2 mb-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-700 uppercase">Scheduled Shifts</h3>
+        </div>
+        <div id="modalShiftsList" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Add Shift Form -->
+      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 id="shiftFormTitle" class="text-xs font-bold text-slate-800">Add Shift to This Date</h4>
+          <button type="button" id="cancelEditShiftBtn" class="hidden text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-200 text-slate-700">
+            Cancel Edit
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Job Label</label>
+            <select id="shiftJobSelect" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+              <!-- Populated dynamically from active jobs -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Break (Minutes)</label>
+            <select id="shiftBreakSelect" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+              <option value="0">0 min (No break)</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Start Time</label>
+            <input type="time" id="shiftStartInput" value="18:00" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">End Time</label>
+            <input type="time" id="shiftEndInput" value="22:00" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label for="shiftNoteInput" class="block text-[10px] font-bold text-slate-600 mb-1">Shift Note (Optional)</label>
+          <input type="text" id="shiftNoteInput" maxlength="40" placeholder="e.g., Shinjuku branch, Cover shift..." class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium" />
+        </div>
+
+        <!-- Shift Overlap Detection Warning -->
+        <div id="shiftOverlapWarning" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-700 flex items-center gap-1.5">
+          <span>⚠️</span>
+          <span id="shiftOverlapText">Warning: Shift times overlap with an existing shift!</span>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <div class="text-xs font-semibold text-slate-600">
+            Net Duration: <strong id="calcDurationPreview" class="text-slate-900">4.00h</strong>
+          </div>
+          <button type="button" id="saveShiftBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+            + Add Shift
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Year & Month Picker Modal -->
+  <div id="yearMonthModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Select Year &amp; Month</h3>
+        <button type="button" id="closeYearMonthBtn" class="p-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div>
+        <div class="text-[10px] font-bold text-slate-500 uppercase mb-1.5">Year</div>
+        <div id="pickerYearGrid" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+      <div>
+        <div class="text-[10px] font-bold text-slate-500 uppercase mb-1.5">Month</div>
+        <div id="pickerMonthGrid" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+      <button type="button" id="applyYearMonthBtn" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+        Go to Selected Month
+      </button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+      <h3 class="text-base font-extrabold text-slate-900">Reset to Default?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        This will restore default settings and clear shifts to an empty schedule. Current changes will be overwritten.
+      </p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" id="cancelResetBtn" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+          Cancel
+        </button>
+        <button type="button" id="confirmResetBtn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">
+          Reset Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Box -->
+  <div id="toastBox" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg border border-slate-700 whitespace-nowrap">
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ShiftTrack_Android_v1';
+    const ALL_JOB_CODES = ['J1', 'J2', 'J3', 'J4', 'J5'];
+    const MAX_TRACK_YEAR = 2035;
+    const MAX_TRACK_DATE = '2035-12-31';
+
+    const DEFAULT_SETTINGS = {
+      baseStartDate: '2026-12-01',
+      currency: '¥',
+      stdRollingLimit: 28.0,
+      breakRollingLimit: 40.0,
+      breakDailyCap: 8.0,
+      activeJobs: ['J1'],
+      j1Name: 'J1',
+      j2Name: 'J2',
+      j3Name: 'J3',
+      j4Name: 'J4',
+      j5Name: 'J5',
+      j1Wage: 1200,
+      j2Wage: 1150,
+      j3Wage: 1150,
+      j4Wage: 1150,
+      j5Wage: 1150,
+      nightBonus: true,
+      devName: 'Tun Lin Khaing',
+      devLink: 'https://github.com',
+      devPhotoUrl: 'https://placehold.co/96x96/0f172a/34d399?text=TLK',
+      periods40: [
+        {
+          id: 'winter-2026',
+          label: 'Winter Break (Dec 19 – Jan 06)',
+          start: '2026-12-19',
+          end: '2027-01-06',
+          enabled: true
+        }
+      ]
+    };
+
+    let editingShiftIndex = null;
+    let tempPickerYear = 2026;
+    let tempPickerMonth = 11;
+
+    function toDateStr(year, monthZeroIndexed, day) {
+      return `${year}-${String(monthZeroIndexed + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function getTodayDateStr() {
+      const now = new Date();
+      return toDateStr(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function parseDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateStr, offset) {
+      const dt = parseDateStr(dateStr);
+      dt.setDate(dt.getDate() + offset);
+      return toDateStr(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const dt = parseDateStr(dateStr);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    }
+
+    function getCurrentWeekBounds() {
+      const now = new Date();
+      const day = now.getDay();
+      const diffToMon = (day + 6) % 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      return {
+        start: toDateStr(mon.getFullYear(), mon.getMonth(), mon.getDate()),
+        end: toDateStr(sun.getFullYear(), sun.getMonth(), sun.getDate())
+      };
+    }
+
+    function getNthMonday(year, monthZeroIndexed, n) {
+      const firstDay = new Date(year, monthZeroIndexed, 1).getDay();
+      const offsetToMon = (8 - firstDay) % 7;
+      return 1 + offsetToMon + (n - 1) * 7;
+    }
+
+    function getJapanHolidaysForYear(year) {
+      const map = {};
+      const add = (m, d, name) => {
+        const key = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        map[key] = name;
+      };
+
+      add(1, 1, '元日');
+      add(1, getNthMonday(year, 0, 2), '成人の日');
+      add(2, 11, '建国記念の日');
+      add(2, 23, '天皇誕生日');
+
+      const vernalDay = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+      add(3, vernalDay, '春分の日');
+
+      add(4, 29, '昭和の日');
+      add(5, 3, '憲法記念日');
+      add(5, 4, 'みどりの日');
+      add(5, 5, 'こどもの日');
+      add(7, getNthMonday(year, 6, 3), '海の日');
+      add(8, 11, '山の日');
+      add(9, getNthMonday(year, 8, 3), '敬老の日');
+
+      const autumnalDay = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+      add(9, autumnalDay, '秋分の日');
+
+      add(10, getNthMonday(year, 9, 2), 'スポーツの日');
+      add(11, 3, '文化の日');
+      add(11, 23, '勤労感謝の日');
+
+      if (autumnalDay - getNthMonday(year, 8, 3) === 2) {
+        add(9, autumnalDay - 1, '国民の休日');
+      }
+
+      Object.keys(map).sort().forEach(dateStr => {
+        const dt = parseDateStr(dateStr);
+        if (dt.getDay() === 0) {
+          let nextStr = addDays(dateStr, 1);
+          while (map[nextStr]) {
+            nextStr = addDays(nextStr, 1);
+          }
+          map[nextStr] = '振替休日';
+        }
+      });
+
+      return map;
+    }
+
+    const jpHolidayCache = {};
+    function getJapanHolidayName(dateStr) {
+      const year = Number(dateStr.slice(0, 4));
+      if (!jpHolidayCache[year]) {
+        jpHolidayCache[year] = getJapanHolidaysForYear(year);
+      }
+      return jpHolidayCache[year][dateStr] || '';
+    }
+
+    function buildDefaultData() {
+      return {};
+    }
+
+    let state = {
+      viewYear: 2026,
+      viewMonth: 11,
+      selectedDate: '2026-12-01',
+      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      days: buildDefaultData()
+    };
+
+    function getBaseStartDate() {
+      return state.settings.baseStartDate || '2026-12-01';
+    }
+
+    function getCurrencySymbol() {
+      return state.settings.currency || '¥';
+    }
+
+    function getActiveJobs() {
+      const list = Array.isArray(state.settings.activeJobs) && state.settings.activeJobs.length > 0
+        ? state.settings.activeJobs.filter(code => ALL_JOB_CODES.includes(code))
+        : ['J1'];
+      if (!list.includes('J1')) list.unshift('J1');
+      return list;
+    }
+
+    function getJobDisplayName(jobCode) {
+      const key = `${String(jobCode || 'J1').toLowerCase()}Name`;
+      const raw = state.settings[key];
+      return (raw && String(raw).trim()) || jobCode || 'J1';
+    }
+
+    function getJobWage(jobCode) {
+      const key = `${String(jobCode || 'J1').toLowerCase()}Wage`;
+      const val = Number(state.settings[key]);
+      return Number.isFinite(val) && val >= 0 ? val : 1200;
+    }
+
+    function renderJobInputsGrid() {
+      const grid = document.getElementById('jobNamesGrid');
+      const addBtn = document.getElementById('addJobSlotBtn');
+      if (!grid) return;
+
+      const activeJobs = getActiveJobs();
+      grid.innerHTML = '';
+
+      const colorMap = {
+        J1: 'text-sky-700',
+        J2: 'text-indigo-700',
+        J3: 'text-emerald-700',
+        J4: 'text-amber-700',
+        J5: 'text-purple-700'
+      };
+
+      activeJobs.forEach((code) => {
+        const inputId = `cfg${code}Name`;
+        const canRemove = code !== 'J1';
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <label for="${inputId}" class="block text-[10px] font-bold ${colorMap[code] || 'text-slate-700'}">${code} Name</label>
+            ${canRemove ? `<button type="button" data-job="${code}" class="remove-job-btn text-[10px] font-bold text-rose-500 hover:underline">Remove</button>` : ''}
+          </div>
+          <input type="text" id="${inputId}" maxlength="12" placeholder="${code}" value="${getJobDisplayName(code)}" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-bold" />
+        `;
+        grid.appendChild(wrap);
+      });
+
+      grid.querySelectorAll('.remove-job-btn').forEach(btn => {
+        btn.onclick = () => {
+          const code = btn.getAttribute('data-job');
+          getActiveJobs().forEach(c => {
+            const el = document.getElementById(`cfg${c}Name`);
+            if (el) state.settings[`${c.toLowerCase()}Name`] = (el.value || c).trim() || c;
+          });
+          state.settings.activeJobs = getActiveJobs().filter(c => c !== code);
+          saveState();
+          renderAll();
+          showToast(`Removed ${code}`);
+        };
+      });
+
+      if (addBtn) {
+        const isMax = activeJobs.length >= ALL_JOB_CODES.length;
+        addBtn.disabled = isMax;
+        addBtn.className = isMax
+          ? 'px-3 py-1.5 rounded-xl bg-slate-200 text-slate-400 text-xs font-extrabold cursor-not-allowed flex items-center gap-1'
+          : 'px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1';
+        addBtn.textContent = isMax ? 'Max J5' : '+ Add Job';
+      }
+    }
+
+    function renderJobWagesGrid() {
+      const grid = document.getElementById('jobWagesGrid');
+      if (!grid) return;
+      const activeJobs = getActiveJobs();
+      const cur = getCurrencySymbol();
+      grid.innerHTML = '';
+
+      activeJobs.forEach(code => {
+        const inputId = `cfg${code}Wage`;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <label for="${inputId}" class="block text-[11px] font-semibold text-slate-600 mb-1">${getJobDisplayName(code)} Hourly Wage (${cur})</label>
+          <input type="number" id="${inputId}" value="${getJobWage(code)}" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-medium" />
+        `;
+        grid.appendChild(wrap);
+      });
+    }
+
+    function syncJobNameUI() {
+      const activeJobs = getActiveJobs();
+      const selectEl = document.getElementById('shiftJobSelect');
+      if (selectEl) {
+        const prevVal = selectEl.value;
+        selectEl.innerHTML = '';
+        activeJobs.forEach((code, idx) => {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = idx === 0 ? `${getJobDisplayName(code)} (Default)` : getJobDisplayName(code);
+          selectEl.appendChild(opt);
+        });
+        if (activeJobs.includes(prevVal)) {
+          selectEl.value = prevVal;
+        } else {
+          selectEl.value = 'J1';
+        }
+      }
+
+      renderJobInputsGrid();
+      renderJobWagesGrid();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.settings) {
+            state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+            if (!Array.isArray(state.settings.periods40)) {
+              state.settings.periods40 = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.periods40));
+            }
+          }
+          if (parsed.days) state.days = parsed.days;
+        }
+      } catch (err) {
+        console.error('Load error:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          settings: state.settings,
+          days: state.days
+        }));
+      } catch (err) {
+        console.error('Save error:', err);
+      }
+    }
+
+    function getMatching40Period(dateStr) {
+      if (!state.settings.periods40) return null;
+      return state.settings.periods40.find(p =>
+        p.enabled && p.start && p.end && dateStr >= p.start && dateStr <= p.end
+      ) || null;
+    }
+
+    function is40hPeriod(dateStr) {
+      return Boolean(getMatching40Period(dateStr));
+    }
+
+    function getRollingLimitForDate(dateStr) {
+      return is40hPeriod(dateStr)
+        ? Number(state.settings.breakRollingLimit)
+        : Number(state.settings.stdRollingLimit);
+    }
+
+    function getDayData(dateStr) {
+      if (!state.days[dateStr]) {
+        state.days[dateStr] = { shifts: [] };
+      }
+      return state.days[dateStr];
+    }
+
+    function getDayTotalHours(dateStr) {
+      if (dateStr < getBaseStartDate()) return 0;
+      const entry = state.days[dateStr];
+      if (!entry || !entry.shifts) return 0;
+      return entry.shifts.reduce((sum, s) => sum + Number(s.hours || 0), 0);
+    }
+
+    function analyzeTimeline() {
+      const startTrack = getBaseStartDate();
+      const endTrack = MAX_TRACK_DATE;
+      const timeline = {};
+
+      const allDates = [];
+      let cur = startTrack;
+      while (cur <= endTrack) {
+        allDates.push(cur);
+        cur = addDays(cur, 1);
+      }
+
+      allDates.forEach((dStr, idx) => {
+        const dayTotal = getDayTotalHours(dStr);
+        let rolling7 = 0;
+        for (let k = 0; k < 7; k++) {
+          if (idx - k >= 0) {
+            rolling7 += getDayTotalHours(allDates[idx - k]);
+          }
+        }
+        const limit = getRollingLimitForDate(dStr);
+        const matchedPeriod = getMatching40Period(dStr);
+        const in40 = Boolean(matchedPeriod);
+        const dailyCap = in40 ? 8.0 : 24;
+
+        const is40Start = in40 && !is40hPeriod(addDays(dStr, -1));
+        const is40End = in40 && !is40hPeriod(addDays(dStr, 1));
+
+        timeline[dStr] = {
+          dateStr: dStr,
+          dayTotal: round2(dayTotal),
+          rolling7: round2(rolling7),
+          limit,
+          in40,
+          is40Start,
+          is40End,
+          matchedPeriod,
+          dailyCap,
+          rollingExceeded: rolling7 > limit + 0.001,
+          dailyExceeded: in40 && (dayTotal > dailyCap + 0.001),
+          avail: 0
+        };
+      });
+
+      allDates.forEach((dStr, idx) => {
+        const info = timeline[dStr];
+        let maxAdd = info.in40 ? Math.max(0, info.dailyCap - info.dayTotal) : 24;
+
+        for (let offset = 0; offset < 7; offset++) {
+          if (idx + offset < allDates.length) {
+            const wStr = allDates[idx + offset];
+            const wInfo = timeline[wStr];
+            const windowSlack = Math.max(0, wInfo.limit - wInfo.rolling7);
+            if (windowSlack < maxAdd) {
+              maxAdd = windowSlack;
+            }
+          }
+        }
+        info.avail = round2(maxAdd);
+      });
+
+      return timeline;
+    }
+
+    function round2(num) {
+      return Math.round((num + Number.EPSILON) * 100) / 100;
+    }
+
+    function formatHours(num) {
+      return Number(num).toFixed(2) + 'h';
+    }
+
+    function calcShiftDuration(startStr, endStr, breakMins = 0) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      let startMins = sh * 60 + sm;
+      let endMins = eh * 60 + em;
+      if (endMins <= startMins) {
+        endMins += 24 * 60;
+      }
+      const netMins = Math.max(0, (endMins - startMins) - Number(breakMins || 0));
+      return round2(netMins / 60);
+    }
+
+    function getShiftInterval(startStr, endStr) {
+      if (!startStr || !endStr) return null;
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      const start = sh * 60 + sm;
+      let end = eh * 60 + em;
+      if (end <= start) end += 1440;
+      return { start, end };
+    }
+
+    function findOverlappingShift(dateStr, startStr, endStr, ignoreIndex = null) {
+      const target = getShiftInterval(startStr, endStr);
+      if (!target) return null;
+      const dayObj = getDayData(dateStr);
+      if (!dayObj || !Array.isArray(dayObj.shifts)) return null;
+
+      for (let i = 0; i < dayObj.shifts.length; i++) {
+        if (ignoreIndex !== null && i === ignoreIndex) continue;
+        const existing = dayObj.shifts[i];
+        const iv = getShiftInterval(existing.start, existing.end);
+        if (!iv) continue;
+        const overlapsSameDay = target.start < iv.end && iv.start < target.end;
+        const overlapsNextWrap = (target.start + 1440) < iv.end && iv.start < (target.end + 1440);
+        const overlapsPrevWrap = target.start < (iv.end + 1440) && (iv.start + 1440) < target.end;
+        if (overlapsSameDay || overlapsNextWrap || overlapsPrevWrap) {
+          return existing;
+        }
+      }
+      return null;
+    }
+
+    function calcNightHours(startStr, endStr, breakMins = 0) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      let s = sh * 60 + sm;
+      let e = eh * 60 + em;
+      if (e <= s) e += 1440;
+
+      let nightMins = 0;
+      for (let m = s; m < e; m++) {
+        const mod = m % 1440;
+        if (mod >= 22 * 60 || mod < 5 * 60) {
+          nightMins++;
+        }
+      }
+      const totalMins = e - s;
+      if (totalMins <= 0) return 0;
+      const ratio = Math.max(0, (totalMins - breakMins) / totalMins);
+      return round2((nightMins * ratio) / 60);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2400);
+    }
+
+    function switchTab(target) {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('active', 'text-emerald-700', 'bg-emerald-50', 'font-bold');
+        b.classList.add('text-slate-500', 'font-semibold');
+      });
+      const activeBtn = document.querySelector(`.nav-btn[data-tab="${target}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active', 'text-emerald-700', 'bg-emerald-50', 'font-bold');
+        activeBtn.classList.remove('text-slate-500', 'font-semibold');
+      }
+
+      const sections = {
+        calendar: document.getElementById('tab-calendar'),
+        stats: document.getElementById('tab-stats'),
+        settings: document.getElementById('tab-settings')
+      };
+
+      Object.entries(sections).forEach(([key, sec]) => {
+        if (!sec) return;
+        const isTarget = key === target;
+        sec.classList.toggle('hidden', !isTarget);
+        if (isTarget) {
+          sec.classList.remove('tab-transition-enter');
+          void sec.offsetWidth;
+          sec.classList.add('tab-transition-enter');
+        }
+      });
+
+      renderAll();
+      renderPeriodsManager();
+      renderDeveloperProfile();
+    }
+
+    function renderDeveloperProfile() {
+      const nameVal = (state.settings.devName || '').trim() || 'Tun Lin Khaing';
+      const rawLink = (state.settings.devLink || '').trim() || 'https://github.com';
+      const safeHref = /^https?:\/\//i.test(rawLink) ? rawLink : `https://${rawLink}`;
+
+      const nameDisplay = document.getElementById('devNameDisplay');
+      const linkAnchor = document.getElementById('devLinkAnchor');
+
+      if (nameDisplay) nameDisplay.textContent = nameVal;
+      if (linkAnchor) {
+        linkAnchor.href = safeHref;
+      }
+    }
+
+    function renderHeaderAndAlerts(timeline) {
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      document.getElementById('currentMonthLabel').textContent = `${monthNames[state.viewMonth]} ${state.viewYear}`;
+
+      let totalH = 0;
+      const jobHoursMap = { J1: 0, J2: 0, J3: 0, J4: 0, J5: 0 };
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      const violations = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = toDateStr(state.viewYear, state.viewMonth, d);
+        const dayObj = state.days[dStr];
+        if (dayObj && dayObj.shifts) {
+          dayObj.shifts.forEach(s => {
+            const h = Number(s.hours || 0);
+            totalH += h;
+            if (jobHoursMap[s.job] !== undefined) {
+              jobHoursMap[s.job] += h;
+            }
+          });
+        }
+        const tInfo = timeline[dStr];
+        if (tInfo) {
+          if (tInfo.rollingExceeded) {
+            violations.push(`${formatShortDate(dStr)}: 7D total ${tInfo.rolling7.toFixed(2)}h > ${tInfo.limit}h`);
+          }
+          if (tInfo.dailyExceeded) {
+            violations.push(`${formatShortDate(dStr)}: Daily ${tInfo.dayTotal.toFixed(2)}h > ${tInfo.dailyCap}h`);
+          }
+        }
+      }
+
+      const activeJobs = getActiveJobs();
+      const ribbonTextColor = {
+        J1: 'text-sky-400',
+        J2: 'text-indigo-300',
+        J3: 'text-emerald-300',
+        J4: 'text-amber-300',
+        J5: 'text-purple-300'
+      };
+      const ribbonJobsSummary = document.getElementById('ribbonJobsSummary');
+      if (ribbonJobsSummary) {
+        let html = `<span>Total: <strong id="ribbonTotal" class="text-white">${formatHours(totalH)}</strong></span><span class="text-slate-600">|</span>`;
+        activeJobs.forEach(code => {
+          html += `<span>${getJobDisplayName(code)}: <strong class="${ribbonTextColor[code] || 'text-sky-400'}">${formatHours(jobHoursMap[code] || 0)}</strong></span>`;
+        });
+        ribbonJobsSummary.innerHTML = html;
+      }
+
+      const activePeriods = (state.settings.periods40 || []).filter(p => p.enabled && p.start && p.end);
+      const rangeBadge = document.getElementById('activeRangeBadge');
+
+      if (activePeriods.length > 0) {
+        const firstP = activePeriods[0];
+        const extraCount = activePeriods.length > 1 ? ` (+${activePeriods.length - 1})` : '';
+        rangeBadge.textContent = `40h: ${formatShortDate(firstP.start)} – ${formatShortDate(firstP.end)}${extraCount}`;
+        rangeBadge.className = 'px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition text-[10px]';
+      } else {
+        rangeBadge.textContent = '40h: None Active';
+        rangeBadge.className = 'px-2 py-0.5 rounded-full font-semibold bg-slate-700 text-slate-300 border border-slate-600 text-[10px]';
+      }
+
+      const badge = document.getElementById('ribbonAlertBadge');
+      const banner = document.getElementById('violationBanner');
+      if (violations.length > 0) {
+        badge.textContent = `${violations.length} Alert`;
+        badge.className = 'px-2 py-0.5 rounded-full font-bold bg-rose-500 text-white text-[10px]';
+        banner.classList.remove('hidden');
+        document.getElementById('violationText').innerHTML = `<strong>Limit Exceeded:</strong> ` + violations.join(' • ');
+      } else {
+        badge.textContent = 'All OK';
+        badge.className = 'px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 text-[10px]';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderCalendar(timeline) {
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const todayStr = getTodayDateStr();
+      const weekBounds = getCurrentWeekBounds();
+
+      const firstDay = new Date(state.viewYear, state.viewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+
+      const prevMonthLastDate = new Date(state.viewYear, state.viewMonth, 0).getDate();
+      for (let i = startOffset - 1; i >= 0; i--) {
+        const pDay = prevMonthLastDate - i;
+        const cell = document.createElement('div');
+        cell.className = 'min-h-[96px] sm:min-h-[108px] p-1 bg-slate-100/80 text-slate-300 select-none';
+        cell.innerHTML = `<div class="text-[10px] font-semibold">${String(pDay).padStart(2, '0')}</div>`;
+        grid.appendChild(cell);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = toDateStr(state.viewYear, state.viewMonth, d);
+        const dayObj = getDayData(dStr);
+        const tInfo = timeline[dStr];
+        const isToday = dStr === todayStr;
+        const isCurrentWeek = dStr >= weekBounds.start && dStr <= weekBounds.end;
+        const holidayName = getJapanHolidayName(dStr);
+        const dtObj = parseDateStr(dStr);
+        const isSunday = dtObj.getDay() === 0;
+        const isSaturday = dtObj.getDay() === 6;
+        const isRedDay = Boolean(holidayName) || isSunday;
+
+        if (dStr < getBaseStartDate()) {
+          const cell = document.createElement('div');
+          cell.className = 'min-h-[96px] sm:min-h-[108px] p-1 bg-slate-100/80 text-slate-300 select-none';
+          cell.innerHTML = `<div class="text-[10px] font-semibold">${String(d).padStart(2, '0')}</div>`;
+          grid.appendChild(cell);
+          continue;
+        }
+
+        let bgClass = isCurrentWeek ? 'bg-sky-50/75 hover:bg-sky-100/60' : 'bg-white hover:bg-slate-50';
+        if (isRedDay && !isCurrentWeek) {
+          bgClass = 'bg-rose-50/55 hover:bg-rose-50';
+        } else if (isSaturday && !isCurrentWeek) {
+          bgClass = 'bg-amber-50/45 hover:bg-amber-50/80';
+        }
+        if (tInfo) {
+          if (tInfo.rollingExceeded || tInfo.dailyExceeded) {
+            bgClass = 'bg-rose-100/90 hover:bg-rose-100 ring-1 ring-inset ring-rose-400';
+          } else if (!tInfo.in40 && tInfo.avail <= 0.25) {
+            bgClass = 'bg-rose-50/90 hover:bg-rose-100/70';
+          } else if (tInfo.in40) {
+            bgClass = 'bg-emerald-50/80 hover:bg-emerald-100/60';
+          }
+        }
+        if (isCurrentWeek && !isToday) {
+          bgClass += ' border-t-2 border-b-2 border-t-sky-400/70 border-b-sky-400/70';
+        }
+        if (isToday) {
+          bgClass = 'bg-slate-900/10 hover:bg-slate-900/15 ring-2 ring-inset ring-slate-950';
+        }
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `min-h-[102px] sm:min-h-[116px] p-0.5 sm:p-1.5 text-left flex flex-col justify-between overflow-hidden transition active:scale-[0.98] ${bgClass}`;
+        cell.onclick = () => openDayModal(dStr);
+
+        const dayTotal = tInfo ? tInfo.dayTotal : 0;
+        const dayTotalDisplay = dayTotal > 0 ? `${Number(dayTotal.toFixed(2))}h` : '';
+
+        const dateNumColor = isRedDay
+          ? 'text-rose-600'
+          : (isSaturday
+            ? 'text-amber-600'
+            : (tInfo && tInfo.in40 ? 'text-emerald-950' : 'text-slate-900'));
+
+        const dateNumberBadge = isToday
+          ? `<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-slate-950 text-white text-[10px] sm:text-xs font-extrabold leading-none">${d}</span>`
+          : `<span class="text-[11px] sm:text-xs font-extrabold leading-none ${dateNumColor}">${d}</span>`;
+
+        let boundaryBadgeHtml = '';
+        if (tInfo && tInfo.is40Start && tInfo.is40End) {
+          boundaryBadgeHtml = `<span class="inline-block px-1 py-[1px] rounded bg-emerald-600 text-white text-[6.5px] sm:text-[8px] font-extrabold tracking-tight leading-none">40h 1D</span>`;
+        } else if (tInfo && tInfo.is40Start) {
+          boundaryBadgeHtml = `<span class="inline-block px-1 py-[1px] rounded bg-emerald-600 text-white text-[6.5px] sm:text-[8px] font-extrabold tracking-tight leading-none">40h START</span>`;
+        } else if (tInfo && tInfo.is40End) {
+          boundaryBadgeHtml = `<span class="inline-block px-1 py-[1px] rounded bg-amber-600 text-white text-[6.5px] sm:text-[8px] font-extrabold tracking-tight leading-none">40h END</span>`;
+        }
+
+        const holidayBadgeHtml = holidayName
+          ? `<span class="block text-[6.5px] sm:text-[8px] font-bold text-rose-600 truncate leading-none mt-0.5">${holidayName}</span>`
+          : '';
+
+        const topHtml = `
+          <div class="w-full px-0.5">
+            <div class="w-full flex items-baseline justify-between gap-0.5">
+              <div>${dateNumberBadge}</div>
+              ${dayTotalDisplay ? `<span class="text-[8.5px] sm:text-[10px] font-bold text-slate-700 leading-none">${dayTotalDisplay}</span>` : ''}
+            </div>
+            ${holidayBadgeHtml}
+            ${boundaryBadgeHtml ? `<div class="mt-0.5 leading-none">${boundaryBadgeHtml}</div>` : ''}
+          </div>
+        `;
+
+        let shiftsHtml = '<div class="w-full space-y-0.5 my-1">';
+        dayObj.shifts.forEach(s => {
+          const badgeColor = s.job === 'J1'
+            ? 'bg-sky-500 text-white'
+            : (s.job === 'J2'
+              ? 'bg-indigo-500 text-white'
+              : (s.job === 'J3'
+                ? 'bg-emerald-600 text-white'
+                : (s.job === 'J4' ? 'bg-amber-600 text-white' : 'bg-purple-600 text-white')));
+          shiftsHtml += `
+            <div class="px-1 py-0.5 rounded ${badgeColor} leading-[1.12]">
+              <div class="text-[7.5px] sm:text-[8.5px] font-bold truncate">${getJobDisplayName(s.job)}</div>
+              <div class="text-[7px] sm:text-[8.5px] font-medium tracking-tighter whitespace-nowrap">${s.start}-${s.end}</div>
+            </div>
+          `;
+        });
+        shiftsHtml += '</div>';
+
+        let bottomHtml = '';
+        if (tInfo) {
+          const rNum = Number(tInfo.rolling7.toFixed(1));
+          const aNum = Number(tInfo.avail.toFixed(1));
+
+          let availLabel = `+${aNum}h`;
+          let availColor = 'text-emerald-700 font-bold';
+          if (tInfo.rollingExceeded || tInfo.dailyExceeded) {
+            availLabel = 'OVER';
+            availColor = 'text-rose-700 font-extrabold';
+          } else if (tInfo.avail <= 0.25) {
+            availLabel = 'FULL';
+            availColor = 'text-rose-600 font-extrabold';
+          }
+
+          bottomHtml = `
+            <div class="w-full pt-0.5 px-0.5 border-t border-slate-200/60 leading-[1.15]">
+              <div class="text-[7.5px] sm:text-[9px] text-slate-500 font-semibold whitespace-nowrap">${rNum}/${tInfo.limit}h</div>
+              <div class="text-[8px] sm:text-[9.5px] ${availColor} whitespace-nowrap">${availLabel}</div>
+            </div>
+          `;
+        }
+
+        cell.innerHTML = topHtml + shiftsHtml + bottomHtml;
+        grid.appendChild(cell);
+      }
+
+      const totalCells = startOffset + daysInMonth;
+      const remainder = totalCells % 7;
+      if (remainder !== 0) {
+        const trailing = 7 - remainder;
+        for (let i = 1; i <= trailing; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'min-h-[96px] sm:min-h-[108px] p-1 bg-slate-100/80 text-slate-300 select-none';
+          cell.innerHTML = `<div class="text-[10px] font-semibold">${String(i).padStart(2, '0')}</div>`;
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderStatsAndChart(timeline) {
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      let totalH = 0;
+      let totalShiftsCount = 0;
+      const jobHours = { J1: 0, J2: 0, J3: 0, J4: 0, J5: 0 };
+      const jobCounts = { J1: 0, J2: 0, J3: 0, J4: 0, J5: 0 };
+      let totalPay = 0;
+      let peakRolling = 0;
+
+      const chartLabels = [];
+      const chartJ1Bars = [];
+      const chartOtherBars = [];
+      const chartRolling = [];
+      const chartLimits = [];
+
+      const listContainer = document.getElementById('dailyListContainer');
+      listContainer.innerHTML = '';
+
+      const monthShort = new Date(state.viewYear, state.viewMonth, 1).toLocaleDateString('en-US', { month: 'short' });
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = toDateStr(state.viewYear, state.viewMonth, d);
+        if (dStr < getBaseStartDate()) continue;
+
+        const dayObj = getDayData(dStr);
+        const tInfo = timeline[dStr];
+        const holidayName = getJapanHolidayName(dStr);
+
+        let dayJ1 = 0, dayOther = 0;
+
+        dayObj.shifts.forEach(s => {
+          const sHours = Number(s.hours || 0);
+          totalH += sHours;
+          totalShiftsCount++;
+          const baseRate = getJobWage(s.job);
+          const nightHrs = state.settings.nightBonus ? calcNightHours(s.start, s.end, s.breakMins) : 0;
+          const regularHrs = Math.max(0, sHours - nightHrs);
+          totalPay += (regularHrs * baseRate) + (nightHrs * baseRate * 1.25);
+
+          if (jobHours[s.job] !== undefined) {
+            jobHours[s.job] += sHours;
+            jobCounts[s.job]++;
+          }
+
+          if (s.job === 'J1') {
+            dayJ1 += sHours;
+          } else {
+            dayOther += sHours;
+          }
+        });
+
+        if (tInfo) {
+          if (tInfo.rolling7 > peakRolling) peakRolling = tInfo.rolling7;
+          chartLabels.push(String(d));
+          chartJ1Bars.push(dayJ1);
+          chartOtherBars.push(dayOther);
+          chartRolling.push(tInfo.rolling7);
+          chartLimits.push(tInfo.limit);
+        }
+
+        const dtObj = parseDateStr(dStr);
+        const weekday = dtObj.toLocaleDateString('en-US', { weekday: 'short' });
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.onclick = () => openDayModal(dStr);
+        row.className = 'w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition';
+
+        const shiftDesc = dayObj.shifts.length > 0
+          ? dayObj.shifts.map(s => `${getJobDisplayName(s.job)} (${s.start}-${s.end})${s.note ? ` [${s.note}]` : ''}`).join(', ')
+          : 'OFF';
+
+        const rVal = tInfo ? tInfo.rolling7.toFixed(2) : '0.00';
+        const lVal = tInfo ? tInfo.limit : 28;
+        const aVal = tInfo ? tInfo.avail.toFixed(2) : '0.00';
+        const isWarn = tInfo && (tInfo.rollingExceeded || tInfo.avail <= 0.25);
+
+        let periodChip = '';
+        if (tInfo && tInfo.in40) {
+          if (tInfo.is40Start) {
+            periodChip = '<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">40h START</span>';
+          } else if (tInfo.is40End) {
+            periodChip = '<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-amber-600 text-white font-bold">40h END</span>';
+          } else {
+            periodChip = '<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">40h Period</span>';
+          }
+        }
+
+        const holidayChip = holidayName
+          ? `<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">${holidayName}</span>`
+          : '';
+
+        row.innerHTML = `
+          <div class="pr-2">
+            <div class="text-xs font-bold text-slate-900">
+              ${monthShort} ${String(d).padStart(2, '0')} <span class="text-slate-400 font-medium">(${weekday})</span>${holidayChip}${periodChip}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${shiftDesc}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-extrabold ${isWarn ? 'text-rose-600' : 'text-slate-800'}">7D: ${rVal}/${lVal}h</div>
+            <div class="text-[10px] font-bold ${isWarn ? 'text-rose-500' : 'text-emerald-600'}">Avail: +${aVal}h</div>
+          </div>
+        `;
+        listContainer.appendChild(row);
+      }
+
+      document.getElementById('statTotalHours').textContent = formatHours(totalH);
+      document.getElementById('statTotalShifts').textContent = `${totalShiftsCount} shifts scheduled`;
+      document.getElementById('statEstPay').textContent = `${getCurrencySymbol()}${Math.round(totalPay).toLocaleString()}`;
+
+      document.getElementById('statPaySub').textContent = state.settings.nightBonus
+        ? 'Includes +25% night bonus'
+        : 'Standard base rate';
+
+      const jobCardsGrid = document.getElementById('statJobCardsGrid');
+      if (jobCardsGrid) {
+        const cardStyles = {
+          J1: { box: 'bg-sky-50/80 border-sky-200/80', title: 'text-sky-800', hrs: 'text-sky-950', sub: 'text-sky-700' },
+          J2: { box: 'bg-indigo-50/80 border-indigo-200/80', title: 'text-indigo-800', hrs: 'text-indigo-950', sub: 'text-indigo-700' },
+          J3: { box: 'bg-emerald-50/80 border-emerald-200/80', title: 'text-emerald-800', hrs: 'text-emerald-950', sub: 'text-emerald-700' },
+          J4: { box: 'bg-amber-50/80 border-amber-200/80', title: 'text-amber-800', hrs: 'text-amber-950', sub: 'text-amber-700' },
+          J5: { box: 'bg-purple-50/80 border-purple-200/80', title: 'text-purple-800', hrs: 'text-purple-950', sub: 'text-purple-700' }
+        };
+        const activeJobs = getActiveJobs();
+        jobCardsGrid.innerHTML = '';
+        activeJobs.forEach(code => {
+          const st = cardStyles[code] || cardStyles.J1;
+          const card = document.createElement('div');
+          card.className = `${st.box} rounded-2xl p-3 border`;
+          card.innerHTML = `
+            <div class="text-[11px] font-semibold ${st.title} truncate">${getJobDisplayName(code)}</div>
+            <div class="text-lg font-bold ${st.hrs} mt-0.5">${formatHours(jobHours[code] || 0)}</div>
+            <div class="text-[11px] ${st.sub}">${jobCounts[code] || 0} shifts</div>
+          `;
+          jobCardsGrid.appendChild(card);
+        });
+      }
+
+      document.getElementById('peakRollingBadge').textContent = `Peak 7D: ${peakRolling.toFixed(2)}h`;
+
+      drawRollingCanvas(chartLabels, chartJ1Bars, chartOtherBars, chartRolling, chartLimits);
+      renderMonthlyOverviewChart();
+    }
+
+    function renderMonthlyOverviewChart() {
+      const year = state.viewYear;
+      const monthlyHours = new Array(12).fill(0);
+      let yearSum = 0;
+
+      for (let m = 0; m < 12; m++) {
+        const dCount = new Date(year, m + 1, 0).getDate();
+        let mSum = 0;
+        for (let d = 1; d <= dCount; d++) {
+          const dStr = toDateStr(year, m, d);
+          if (dStr < getBaseStartDate()) continue;
+          mSum += getDayTotalHours(dStr);
+        }
+        monthlyHours[m] = round2(mSum);
+        yearSum += mSum;
+      }
+
+      const titleEl = document.getElementById('monthlyChartTitle');
+      const totalEl = document.getElementById('yearlyTotalBadge');
+      if (titleEl) titleEl.textContent = `Monthly Hours Overview (${year})`;
+      if (totalEl) totalEl.textContent = `Year: ${formatHours(yearSum)}`;
+
+      const canvas = document.getElementById('monthlyChart');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const width = Math.max(240, rect.width);
+      const height = 175;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const padL = 30, padR = 10, padT = 18, padB = 24;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+      const maxVal = Math.max(120, Math.ceil(Math.max(...monthlyHours, 0) / 20) * 20);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px Inter, sans-serif';
+      [0, Math.round(maxVal / 2), maxVal].forEach(val => {
+        const y = padT + plotH - (val / maxVal) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(width - padR, y);
+        ctx.stroke();
+        ctx.fillText(val + 'h', 2, y + 3);
+      });
+
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const slotW = plotW / 12;
+      const barW = Math.max(10, slotW * 0.58);
+
+      monthlyHours.forEach((hrs, idx) => {
+        const x = padL + idx * slotW + (slotW - barW) / 2;
+        const barH = (hrs / maxVal) * plotH;
+        const y = padT + plotH - barH;
+        const isSelected = idx === state.viewMonth;
+
+        ctx.fillStyle = isSelected ? '#059669' : (hrs > 0 ? '#6366f1' : '#e2e8f0');
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, Math.max(padT, y), barW, Math.max(2, barH), [4, 4, 0, 0]);
+        } else {
+          ctx.rect(x, Math.max(padT, y), barW, Math.max(2, barH));
+        }
+        ctx.fill();
+
+        if (hrs > 0) {
+          ctx.fillStyle = isSelected ? '#065f46' : '#334155';
+          ctx.font = 'bold 8.5px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(Math.round(hrs) + 'h', x + barW / 2, Math.max(11, y - 4));
+        }
+
+        ctx.fillStyle = isSelected ? '#0f172a' : '#64748b';
+        ctx.font = isSelected ? 'bold 9.5px Inter, sans-serif' : '9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(monthNames[idx], x + barW / 2, height - 6);
+      });
+      ctx.textAlign = 'left';
+
+      canvas.onclick = (e) => {
+        const cRect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - cRect.left;
+        const mIdx = Math.floor((clickX - padL) / slotW);
+        if (mIdx >= 0 && mIdx < 12) {
+          const baseDt = parseDateStr(getBaseStartDate());
+          if (state.viewYear === baseDt.getFullYear() && mIdx < baseDt.getMonth()) {
+            showToast(`Tracking starts ${formatShortDate(getBaseStartDate())}`);
+            return;
+          }
+          state.viewMonth = mIdx;
+          renderAll();
+          showToast(`Viewing ${monthNames[mIdx]} ${state.viewYear}`);
+        }
+      };
+    }
+
+    function drawRollingCanvas(labels, j1Bars, j2Bars, rollingVals, limits) {
+      const canvas = document.getElementById('rollingChart');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const width = Math.max(240, rect.width);
+      const height = 215;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      if (labels.length === 0) return;
+
+      const padL = 28, padR = 12, padT = 16, padB = 24;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+      const maxY = 45;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px Inter, sans-serif';
+      [0, 10, 20, 28, 40].forEach(val => {
+        const y = padT + plotH - (val / maxY) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(width - padR, y);
+        ctx.stroke();
+        ctx.fillText(val + 'h', 2, y + 3);
+      });
+
+      const stepX = plotW / Math.max(1, labels.length - 1);
+      const barW = Math.max(4, Math.min(10, stepX * 0.55));
+
+      labels.forEach((_, i) => {
+        const x = padL + i * stepX - barW / 2;
+        const h1 = (j1Bars[i] / maxY) * plotH;
+        const h2 = (j2Bars[i] / maxY) * plotH;
+        const baseY = padT + plotH;
+
+        if (h1 > 0) {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+          ctx.fillRect(x, baseY - h1, barW, h1);
+        }
+        if (h2 > 0) {
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.28)';
+          ctx.fillRect(x, baseY - h1 - h2, barW, h2);
+        }
+      });
+
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      limits.forEach((lim, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - (lim / maxY) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else {
+          const prevY = padT + plotH - (limits[i - 1] / maxY) * plotH;
+          if (prevY !== y) ctx.lineTo(x, prevY);
+          ctx.lineTo(x, y);
+        }
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      rollingVals.forEach((val, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - (Math.min(maxY, val) / maxY) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      rollingVals.forEach((val, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - (Math.min(maxY, val) / maxY) * plotH;
+        ctx.fillStyle = val > limits[i] ? '#e11d48' : '#0f766e';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (i % 3 === 0 || i === labels.length - 1) {
+          ctx.fillStyle = '#475569';
+          ctx.font = '9px Inter, sans-serif';
+          ctx.fillText(labels[i], x - 5, height - 6);
+        }
+      });
+    }
+
+    function renderPeriodsManager() {
+      const container = document.getElementById('periodsListContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const periods = state.settings.periods40 || [];
+      if (periods.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 italic p-3 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">No 40-hour periods configured. Add one below.</div>`;
+        return;
+      }
+
+      periods.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = `rounded-xl p-3 border space-y-2.5 ${p.enabled ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-75'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" data-idx="${idx}" class="period-label-input flex-1 text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-2 py-1" value="${p.label || ''}" />
+            <label class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 cursor-pointer">
+              <input type="checkbox" data-idx="${idx}" class="period-toggle-input w-4 h-4 accent-emerald-600 rounded" ${p.enabled ? 'checked' : ''} />
+              Active
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Start Date (40h)</label>
+              <input type="date" data-idx="${idx}" class="period-start-input w-full text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-1.5" value="${p.start}" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">End Date (40h)</label>
+              <input type="date" data-idx="${idx}" class="period-end-input w-full text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-1.5" value="${p.end}" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[10px] font-semibold text-slate-600">
+              ${p.start && p.end ? `${formatShortDate(p.start)} to ${formatShortDate(p.end)}` : 'Select valid dates'}
+            </span>
+            <button type="button" data-idx="${idx}" class="period-delete-btn text-[11px] font-bold text-rose-600 hover:underline">
+              Remove
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.period-label-input').forEach(inp => {
+        inp.onchange = () => {
+          const idx = Number(inp.getAttribute('data-idx'));
+          state.settings.periods40[idx].label = inp.value;
+          saveState();
+          renderHeaderAndAlerts(analyzeTimeline());
+          showToast('Period label updated');
+        };
+      });
+
+      container.querySelectorAll('.period-toggle-input').forEach(chk => {
+        chk.onchange = () => {
+          const idx = Number(chk.getAttribute('data-idx'));
+          state.settings.periods40[idx].enabled = chk.checked;
+          saveState();
+          renderAll();
+          showToast(chk.checked ? '40h period enabled' : '40h period paused');
+        };
+      });
+
+      container.querySelectorAll('.period-start-input').forEach(inp => {
+        inp.onchange = () => {
+          const idx = Number(inp.getAttribute('data-idx'));
+          const period = state.settings.periods40[idx];
+          if (period.end && inp.value && inp.value > period.end) {
+            showToast('Start date is after end date');
+          }
+          period.start = inp.value;
+          saveState();
+          renderAll();
+          showToast('Start date updated');
+        };
+      });
+
+      container.querySelectorAll('.period-end-input').forEach(inp => {
+        inp.onchange = () => {
+          const idx = Number(inp.getAttribute('data-idx'));
+          const period = state.settings.periods40[idx];
+          if (period.start && inp.value && inp.value < period.start) {
+            showToast('End date is before start date');
+          }
+          period.end = inp.value;
+          saveState();
+          renderAll();
+          showToast('End date updated');
+        };
+      });
+
+      container.querySelectorAll('.period-delete-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.getAttribute('data-idx'));
+          state.settings.periods40.splice(idx, 1);
+          saveState();
+          renderAll();
+          showToast('40h period removed');
+        };
+      });
+    }
+
+    function resetShiftFormMode() {
+      editingShiftIndex = null;
+      document.getElementById('shiftFormTitle').textContent = 'Add Shift to This Date';
+      document.getElementById('saveShiftBtn').textContent = '+ Add Shift';
+      document.getElementById('cancelEditShiftBtn').classList.add('hidden');
+      document.getElementById('shiftStartInput').value = '18:00';
+      document.getElementById('shiftEndInput').value = '22:00';
+      document.getElementById('shiftBreakSelect').value = '0';
+      document.getElementById('shiftNoteInput').value = '';
+      updateDurationPreview();
+    }
+
+    function openDayModal(dateStr) {
+      if (dateStr < getBaseStartDate()) {
+        showToast(`Counting starts ${formatShortDate(getBaseStartDate())}`);
+        return;
+      }
+      state.selectedDate = dateStr;
+      resetShiftFormMode();
+      const dt = parseDateStr(dateStr);
+      const formatted = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit', year: 'numeric' });
+      document.getElementById('modalDateTitle').textContent = formatted;
+
+      updateModalContent();
+      document.getElementById('dayModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeDayModal() {
+      document.getElementById('dayModalBackdrop').classList.add('hidden');
+    }
+
+    function updateModalContent() {
+      const dateStr = state.selectedDate;
+      const timeline = analyzeTimeline();
+      const tInfo = timeline[dateStr];
+      const dayObj = getDayData(dateStr);
+      const holidayName = getJapanHolidayName(dateStr);
+
+      const holidayBadge = document.getElementById('modalHolidayBadge');
+      if (holidayBadge) {
+        if (holidayName) {
+          holidayBadge.textContent = `祝日: ${holidayName}`;
+          holidayBadge.classList.remove('hidden');
+        } else {
+          holidayBadge.classList.add('hidden');
+        }
+      }
+
+      const periodBadge = document.getElementById('modalPeriodBadge');
+      if (tInfo && tInfo.in40) {
+        if (tInfo.is40Start && tInfo.is40End) {
+          periodBadge.textContent = `40h Period (Single-Day • Max ${tInfo.dailyCap}h/day)`;
+          periodBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+        } else if (tInfo.is40Start) {
+          periodBadge.textContent = `40h START Day (Max ${tInfo.dailyCap}h/day)`;
+          periodBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+        } else if (tInfo.is40End) {
+          periodBadge.textContent = `40h END Day (Reverts to 28h tomorrow)`;
+          periodBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-600 text-white';
+        } else {
+          periodBadge.textContent = `40h Period (Max ${tInfo.dailyCap}h / day)`;
+          periodBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+      } else {
+        periodBadge.textContent = `Standard Period (Max ${state.settings.stdRollingLimit}h / 7 days)`;
+        periodBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700';
+      }
+
+      if (tInfo) {
+        document.getElementById('modalDayTotal').textContent = formatHours(tInfo.dayTotal);
+        document.getElementById('modalRollingTotal').textContent = `${tInfo.rolling7.toFixed(2)} / ${tInfo.limit}h`;
+
+        const availBox = document.getElementById('modalAvailBox');
+        const availVal = document.getElementById('modalAvailHours');
+        if (tInfo.rollingExceeded || tInfo.dailyExceeded) {
+          availBox.className = 'bg-rose-100 rounded-xl p-2 border border-rose-300';
+          availVal.className = 'text-sm font-extrabold text-rose-700';
+          availVal.textContent = 'EXCEEDED';
+        } else {
+          availBox.className = tInfo.avail <= 0.25
+            ? 'bg-rose-50 rounded-xl p-2 border border-rose-200'
+            : 'bg-emerald-50 rounded-xl p-2 border border-emerald-200';
+          availVal.className = tInfo.avail <= 0.25
+            ? 'text-sm font-extrabold text-rose-600'
+            : 'text-sm font-extrabold text-emerald-700';
+          availVal.textContent = `+${tInfo.avail.toFixed(2)}h`;
+        }
+      }
+
+      const listEl = document.getElementById('modalShiftsList');
+      listEl.innerHTML = '';
+
+      if (dayObj.shifts.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 italic bg-slate-50 rounded-xl p-3 text-center border border-dashed border-slate-200">No shifts scheduled (OFF Day)</div>`;
+      } else {
+        dayObj.shifts.forEach((s, index) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs';
+          const jobColorClass = s.job === 'J1'
+            ? 'text-sky-700'
+            : (s.job === 'J2' ? 'text-indigo-700' : 'text-slate-700');
+
+          item.innerHTML = `
+            <div class="pr-2">
+              <div>
+                <span class="text-xs font-extrabold ${jobColorClass}">${getJobDisplayName(s.job)}</span>
+                <span class="text-xs font-semibold text-slate-800 ml-1.5">${s.start} – ${s.end}</span>
+                <span class="text-[11px] font-bold text-slate-500 ml-1">(${s.hours.toFixed(2)}h)</span>
+                ${s.breakMins > 0 ? `<span class="text-[10px] text-amber-700 ml-1">[-${s.breakMins}m]</span>` : ''}
+              </div>
+              ${s.note ? `<div class="text-[10px] text-slate-500 mt-0.5 font-medium">Note: ${s.note}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-idx="${index}" class="edit-shift-btn p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold">
+                Edit
+              </button>
+              <button type="button" data-idx="${index}" class="delete-shift-btn p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">
+                Delete
+              </button>
+            </div>
+          `;
+          listEl.appendChild(item);
+        });
+      }
+
+      listEl.querySelectorAll('.edit-shift-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.getAttribute('data-idx'));
+          const target = dayObj.shifts[idx];
+          if (!target) return;
+          editingShiftIndex = idx;
+          document.getElementById('shiftFormTitle').textContent = 'Edit Selected Shift';
+          document.getElementById('saveShiftBtn').textContent = 'Save Changes';
+          document.getElementById('cancelEditShiftBtn').classList.remove('hidden');
+          document.getElementById('shiftJobSelect').value = target.job;
+          document.getElementById('shiftStartInput').value = target.start;
+          document.getElementById('shiftEndInput').value = target.end;
+          document.getElementById('shiftBreakSelect').value = String(target.breakMins || 0);
+          document.getElementById('shiftNoteInput').value = target.note || '';
+          updateDurationPreview();
+        };
+      });
+
+      listEl.querySelectorAll('.delete-shift-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.getAttribute('data-idx'));
+          dayObj.shifts.splice(idx, 1);
+          if (editingShiftIndex === idx) resetShiftFormMode();
+          saveState();
+          updateModalContent();
+          renderAll();
+          showToast('Shift removed');
+        };
+      });
+    }
+
+    function updateDurationPreview() {
+      const start = document.getElementById('shiftStartInput').value;
+      const end = document.getElementById('shiftEndInput').value;
+      const brk = Number(document.getElementById('shiftBreakSelect').value || 0);
+      const hrs = calcShiftDuration(start, end, brk);
+      document.getElementById('calcDurationPreview').textContent = formatHours(hrs);
+
+      const warnBox = document.getElementById('shiftOverlapWarning');
+      const warnText = document.getElementById('shiftOverlapText');
+      if (warnBox && warnText && state.selectedDate) {
+        const conflict = findOverlappingShift(state.selectedDate, start, end, editingShiftIndex);
+        if (conflict) {
+          warnText.textContent = `Overlap with ${getJobDisplayName(conflict.job)} (${conflict.start}–${conflict.end})`;
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function stepMonth(delta) {
+      const baseDt = parseDateStr(getBaseStartDate());
+      if (delta < 0) {
+        if (state.viewYear === baseDt.getFullYear() && state.viewMonth === baseDt.getMonth()) {
+          showToast(`Tracking starts ${formatShortDate(getBaseStartDate())}`);
+          return;
+        }
+        state.viewMonth--;
+        if (state.viewMonth < 0) {
+          state.viewMonth = 11;
+          state.viewYear--;
+        }
+      } else {
+        if (state.viewYear === MAX_TRACK_YEAR && state.viewMonth === 11) {
+          showToast(`Reached Dec ${MAX_TRACK_YEAR}`);
+          return;
+        }
+        state.viewMonth++;
+        if (state.viewMonth > 11) {
+          state.viewMonth = 0;
+          state.viewYear++;
+        }
+      }
+      renderAll();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => switchTab(btn.getAttribute('data-tab'));
+      });
+
+      document.getElementById('jumpTodayBtn').onclick = () => {
+        const now = new Date();
+        const baseDt = parseDateStr(getBaseStartDate());
+        const targetDt = now < baseDt ? baseDt : now;
+        state.viewYear = Math.min(MAX_TRACK_YEAR, targetDt.getFullYear());
+        state.viewMonth = targetDt.getMonth();
+        renderAll();
+        showToast('Jumped to Today');
+      };
+
+      document.getElementById('activeRangeBadge').onclick = () => switchTab('settings');
+
+      const renderYearMonthPicker = () => {
+        const baseDt = parseDateStr(getBaseStartDate());
+        const minYear = baseDt.getFullYear();
+        const minMonth = baseDt.getMonth();
+        const years = [];
+        for (let y = minYear; y <= MAX_TRACK_YEAR; y++) {
+          years.push(y);
+        }
+        if (!years.includes(tempPickerYear)) {
+          tempPickerYear = years[0] || 2026;
+        }
+
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const yearGrid = document.getElementById('pickerYearGrid');
+        const monthGrid = document.getElementById('pickerMonthGrid');
+        yearGrid.innerHTML = '';
+        monthGrid.innerHTML = '';
+
+        years.forEach(y => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = y === tempPickerYear;
+          btn.className = `py-2 rounded-xl text-xs font-extrabold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`;
+          btn.textContent = y;
+          btn.onclick = () => {
+            tempPickerYear = y;
+            if (tempPickerYear === minYear && tempPickerMonth < minMonth) {
+              tempPickerMonth = minMonth;
+            }
+            renderYearMonthPicker();
+          };
+          yearGrid.appendChild(btn);
+        });
+
+        monthNames.forEach((mLabel, mIdx) => {
+          const disabled = (tempPickerYear === minYear && mIdx < minMonth);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = disabled;
+          const active = !disabled && mIdx === tempPickerMonth;
+          btn.className = `py-2 rounded-xl text-xs font-bold border transition ${
+            disabled
+              ? 'bg-slate-100 text-slate-300 border-slate-100 cursor-not-allowed'
+              : (active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100')
+          }`;
+          btn.textContent = mLabel;
+          btn.onclick = () => {
+            if (disabled) return;
+            tempPickerMonth = mIdx;
+            renderYearMonthPicker();
+          };
+          monthGrid.appendChild(btn);
+        });
+      };
+
+      document.getElementById('currentMonthLabel').onclick = () => {
+        tempPickerYear = state.viewYear;
+        tempPickerMonth = state.viewMonth;
+        renderYearMonthPicker();
+        document.getElementById('yearMonthModal').classList.remove('hidden');
+      };
+
+      document.getElementById('closeYearMonthBtn').onclick = () => {
+        document.getElementById('yearMonthModal').classList.add('hidden');
+      };
+      document.getElementById('yearMonthModal').onclick = (e) => {
+        if (e.target.id === 'yearMonthModal') {
+          document.getElementById('yearMonthModal').classList.add('hidden');
+        }
+      };
+      document.getElementById('applyYearMonthBtn').onclick = () => {
+        state.viewYear = tempPickerYear;
+        state.viewMonth = tempPickerMonth;
+        document.getElementById('yearMonthModal').classList.add('hidden');
+        renderAll();
+      };
+
+      document.getElementById('prevMonthBtn').onclick = () => stepMonth(-1);
+      document.getElementById('nextMonthBtn').onclick = () => stepMonth(1);
+
+      const swipeBox = document.getElementById('calendarSwipeContainer');
+      if (swipeBox) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        swipeBox.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        swipeBox.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length === 1) {
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              stepMonth(dx < 0 ? 1 : -1);
+            }
+          }
+        }, { passive: true });
+      }
+
+      document.getElementById('copyLineShiftBtn').onclick = () => {
+        const jpWeekdays = ['日', '月', '火', '水', '木', '金', '土'];
+        const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        const lines = [`【${state.viewYear}年${state.viewMonth + 1}月 シフト希望】`];
+        let count = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dStr = toDateStr(state.viewYear, state.viewMonth, d);
+          if (dStr < getBaseStartDate()) continue;
+          const dayObj = getDayData(dStr);
+          if (dayObj.shifts && dayObj.shifts.length > 0) {
+            const dt = parseDateStr(dStr);
+            const wChar = jpWeekdays[dt.getDay()];
+            const mm = String(state.viewMonth + 1).padStart(2, '0');
+            const dd = String(d).padStart(2, '0');
+            dayObj.shifts.forEach(s => {
+              const jobTag = getActiveJobs().length > 1 ? ` [${getJobDisplayName(s.job)}]` : '';
+              lines.push(`${mm}/${dd}(${wChar}) ${s.start}〜${s.end}${jobTag}`);
+              count++;
+            });
+          }
+        }
+
+        if (count === 0) {
+          showToast('No shifts in this month to copy');
+          return;
+        }
+        const ok = copyTextToClipboard(lines.join('\n'));
+        showToast(ok ? `Copied ${count} shifts for LINE!` : 'Could not copy text');
+      };
+
+      document.getElementById('cancelEditShiftBtn').onclick = resetShiftFormMode;
+
+      document.getElementById('saveShiftBtn').onclick = () => {
+        const job = document.getElementById('shiftJobSelect').value;
+        const start = document.getElementById('shiftStartInput').value;
+        const end = document.getElementById('shiftEndInput').value;
+        const breakMins = Number(document.getElementById('shiftBreakSelect').value || 0);
+        const note = (document.getElementById('shiftNoteInput').value || '').trim();
+        const hours = calcShiftDuration(start, end, breakMins);
+
+        if (hours <= 0) {
+          showToast('Invalid shift duration');
+          return;
+        }
+
+        const dayObj = getDayData(state.selectedDate);
+        const conflict = findOverlappingShift(state.selectedDate, start, end, editingShiftIndex);
+        if (editingShiftIndex !== null && dayObj.shifts[editingShiftIndex]) {
+          dayObj.shifts[editingShiftIndex] = {
+            ...dayObj.shifts[editingShiftIndex],
+            job,
+            start,
+            end,
+            breakMins,
+            note,
+            hours
+          };
+          showToast(conflict
+            ? `Updated (⚠️ overlaps ${getJobDisplayName(conflict.job)})`
+            : `Updated ${getJobDisplayName(job)} (${hours.toFixed(2)}h)`);
+          resetShiftFormMode();
+        } else {
+          dayObj.shifts.push({
+            id: `${job.toLowerCase()}-${Date.now()}`,
+            job,
+            start,
+            end,
+            breakMins,
+            note,
+            hours
+          });
+          document.getElementById('shiftNoteInput').value = '';
+          showToast(conflict
+            ? `Added (⚠️ overlaps ${getJobDisplayName(conflict.job)})`
+            : `Added ${getJobDisplayName(job)} (${hours.toFixed(2)}h)`);
+        }
+
+        saveState();
+        updateModalContent();
+        renderAll();
+      };
+
+      document.getElementById('addJobSlotBtn').onclick = () => {
+        const current = getActiveJobs();
+        const nextCode = ALL_JOB_CODES.find(code => !current.includes(code));
+        if (!nextCode) {
+          showToast('Up to J5 supported');
+          return;
+        }
+        current.forEach(c => {
+          const el = document.getElementById(`cfg${c}Name`);
+          if (el) state.settings[`${c.toLowerCase()}Name`] = (el.value || c).trim() || c;
+        });
+        state.settings.activeJobs = [...current, nextCode];
+        saveState();
+        renderAll();
+        showToast(`Added ${nextCode}`);
+      };
+
+      document.getElementById('saveJobNamesBtn').onclick = () => {
+        getActiveJobs().forEach(c => {
+          const el = document.getElementById(`cfg${c}Name`);
+          if (el) state.settings[`${c.toLowerCase()}Name`] = (el.value || c).trim() || c;
+        });
+        saveState();
+        renderAll();
+        showToast('Job names updated!');
+      };
+
+      ['shiftStartInput', 'shiftEndInput', 'shiftBreakSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        el.onchange = updateDurationPreview;
+        el.oninput = updateDurationPreview;
+      });
+
+      document.getElementById('closeModalBtn').onclick = closeDayModal;
+      document.getElementById('dayModalBackdrop').onclick = (e) => {
+        if (e.target.id === 'dayModalBackdrop') closeDayModal();
+      };
+
+      document.getElementById('addPeriodBtn').onclick = () => {
+        const label = document.getElementById('newPeriodLabel').value.trim() || 'Holiday 40h Period';
+        const start = document.getElementById('newPeriodStart').value;
+        const end = document.getElementById('newPeriodEnd').value;
+
+        if (!start || !end) {
+          showToast('Please select both Start and End dates');
+          return;
+        }
+        if (end < start) {
+          showToast('End date must be on or after Start date');
+          return;
+        }
+
+        state.settings.periods40.push({
+          id: `period-${Date.now()}`,
+          label,
+          start,
+          end,
+          enabled: true
+        });
+        document.getElementById('newPeriodLabel').value = '';
+        document.getElementById('newPeriodStart').value = '';
+        document.getElementById('newPeriodEnd').value = '';
+
+        saveState();
+        renderAll();
+        showToast('New 40h period added!');
+      };
+
+      document.getElementById('saveWageBtn').onclick = () => {
+        getActiveJobs().forEach(code => {
+          const el = document.getElementById(`cfg${code}Wage`);
+          if (el) state.settings[`${code.toLowerCase()}Wage`] = Number(el.value || 1200);
+        });
+        state.settings.nightBonus = document.getElementById('cfgNightBonus').checked;
+        saveState();
+        renderAll();
+        showToast('Pay settings updated');
+      };
+
+      document.getElementById('exportCsvBtn').onclick = () => {
+        const timeline = analyzeTimeline();
+        let csv = 'Date,Shifts,Daily_Hours,Rolling_7Day_Hours,Limit,Safe_Avail_Hours\n';
+        const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dStr = toDateStr(state.viewYear, state.viewMonth, d);
+          if (dStr < getBaseStartDate()) continue;
+          const dayObj = getDayData(dStr);
+          const tInfo = timeline[dStr];
+          const sText = dayObj.shifts.map(s => `${getJobDisplayName(s.job)} ${s.start}-${s.end}${s.note ? ` (${s.note})` : ''}`).join(' | ') || 'OFF';
+          csv += `${dStr},"${sText}",${tInfo.dayTotal},${tInfo.rolling7},${tInfo.limit},${tInfo.avail}\n`;
+        }
+        downloadFile(csv, `ShiftTrack_${state.viewYear}_${state.viewMonth + 1}.csv`, 'text/csv');
+        showToast('CSV exported');
+      };
+
+      document.getElementById('exportJsonBtn').onclick = () => {
+        const json = JSON.stringify({ settings: state.settings, days: state.days }, null, 2);
+        downloadFile(json, 'ShiftTrack_Backup.json', 'application/json');
+        showToast('JSON backup downloaded');
+      };
+
+      document.getElementById('importJsonInput').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+            if (parsed.days) state.days = parsed.days;
+            document.getElementById('cfgNightBonus').checked = state.settings.nightBonus;
+            saveState();
+            renderAll();
+            showToast('Backup restored!');
+          } catch (err) {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      document.getElementById('clearAllShiftsBtn').onclick = () => {
+        Object.keys(state.days).forEach(k => {
+          state.days[k] = { shifts: [] };
+        });
+        saveState();
+        renderAll();
+        showToast('All shifts cleared!');
+      };
+
+      document.getElementById('resetDefaultBtn').onclick = () => {
+        document.getElementById('resetConfirmModal').classList.remove('hidden');
+      };
+      document.getElementById('cancelResetBtn').onclick = () => {
+        document.getElementById('resetConfirmModal').classList.add('hidden');
+      };
+      document.getElementById('confirmResetBtn').onclick = () => {
+        state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        state.days = buildDefaultData();
+        saveState();
+        state.settings.stdRollingLimit = 28.0;
+        state.settings.breakRollingLimit = 40.0;
+        state.settings.breakDailyCap = 8.0;
+        document.getElementById('cfgNightBonus').checked = state.settings.nightBonus;
+        renderAll();
+        document.getElementById('resetConfirmModal').classList.add('hidden');
+        showToast('Reset to default settings');
+      };
+
+      window.addEventListener('resize', () => {
+        if (!document.getElementById('tab-stats').classList.contains('hidden')) {
+          renderAll();
+        }
+      });
+
+      const triggerGlassMotion = (el) => {
+        if (!el) return;
+        el.classList.remove('glass-pressed');
+        void el.offsetWidth;
+        el.classList.add('glass-pressed');
+        setTimeout(() => el.classList.remove('glass-pressed'), 360);
+      };
+
+      document.addEventListener('touchstart', (e) => {
+        const target = e.target.closest('button, label.cursor-pointer');
+        if (target) triggerGlassMotion(target);
+      }, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        document.querySelectorAll('.glass-pressed').forEach(el => {
+          el.classList.remove('glass-pressed');
+        });
+      }, { passive: true });
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      syncJobNameUI();
+      const timeline = analyzeTimeline();
+      renderHeaderAndAlerts(timeline);
+      renderCalendar(timeline);
+      renderStatsAndChart(timeline);
+      renderPeriodsManager();
+      renderDeveloperProfile();
+    }
+
+    window.onload = function () {
+      try {
+        loadState();
+        state.settings.stdRollingLimit = 28.0;
+        state.settings.breakRollingLimit = 40.0;
+        state.settings.breakDailyCap = 8.0;
+        document.getElementById('cfgNightBonus').checked = state.settings.nightBonus;
+        bindEvents();
+        updateDurationPreview();
+        renderAll();
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('Display refreshed');
+      }
+    };
+  </script>
+</body>
+</html>
